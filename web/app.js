@@ -15,7 +15,7 @@
     set(k, v) { try { localStorage.setItem("portau." + k, JSON.stringify(v)); } catch (e) {} },
     del(k) { try { localStorage.removeItem("portau." + k); } catch (e) {} },
   };
-  const settings = Object.assign({ theme: "lastbloom", previews: true, vibrate: true, speed: "normal", dim: true }, store.get("settings", {}));
+  const settings = Object.assign({ theme: "lastbloom", previews: true, vibrate: true, speed: "normal", dim: true, sound: true }, store.get("settings", {}));
   const saveSettings = () => store.set("settings", settings);
 
   const THEMES = [
@@ -131,13 +131,78 @@
     try { if (bridge && bridge.vibrate) bridge.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   }
 
+  // ---------- sounds (made on the fly with Web Audio, no audio files) ----------
+  const SFX = (function () {
+    let ctx = null, out = null, noiseBuf = null;
+    function ac() {
+      if (!ctx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        ctx = new C();
+        out = ctx.createGain(); out.gain.value = 0.7; out.connect(ctx.destination);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function env(g, t, a, peak, dec) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+    }
+    function tone(f, t, dec, type, vol, f2) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dec);
+      env(g, t, 0.004, vol, dec);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dec + 0.05);
+    }
+    function noise(t, dec, vol, type, f0, f1, q) {
+      const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = noiseBuf; fl.type = type; fl.Q.value = q || 1;
+      fl.frequency.setValueAtTime(f0, t);
+      if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dec);
+      env(g, t, 0.003, vol, dec);
+      n.connect(fl); fl.connect(g); g.connect(out); n.start(t, Math.random() * 0.5); n.stop(t + dec + 0.05);
+    }
+    const S = {
+      // soft tick when a card is picked up
+      select(t) { tone(1250, t, 0.05, "triangle", 0.18, 900); noise(t, 0.03, 0.08, "highpass", 4000); },
+      // card laid on felt: low thock plus a short slap
+      place(t) { tone(190, t, 0.14, "sine", 0.5, 90); noise(t, 0.07, 0.35, "bandpass", 1800, 700, 0.8); },
+      // one card out, a new one in: quick swish then a tick
+      swap(t) { noise(t, 0.16, 0.25, "bandpass", 700, 4500, 1.2); tone(1100, t + 0.15, 0.05, "triangle", 0.15); },
+      // whole hand replaced: a riffle of card flicks
+      shuffle(t) { for (let i = 0; i < 9; i++) noise(t + i * 0.035 + Math.random() * 0.01, 0.03, 0.22, "bandpass", 2600 + Math.random() * 1200, 0, 1.5); tone(600, t + 0.34, 0.09, "sine", 0.18, 420); },
+      // the 7-point chime: placement thock, then a bright rising arpeggio with shimmer
+      seven(t) {
+        S.place(t);
+        [1046.5, 1318.5, 1568, 2093].forEach((f, i) => { tone(f, t + 0.06 + i * 0.07, 0.9, "sine", 0.22); tone(f * 2.01, t + 0.06 + i * 0.07, 0.5, "sine", 0.05); });
+        noise(t + 0.3, 0.6, 0.05, "highpass", 6000);
+      },
+      steal(t) { S.place(t); tone(523, t + 0.05, 0.25, "triangle", 0.15, 784); },
+      win(t) { [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(f, t + i * 0.11, 0.7, "triangle", 0.2)); },
+      lose(t) { [392, 349.2, 311.1].forEach((f, i) => tone(f, t + i * 0.16, 0.6, "triangle", 0.18)); },
+    };
+    return {
+      play(name) {
+        if (!settings.sound) return;
+        try { if (!ac()) return; S[name](ctx.currentTime + 0.01); } catch (e) {}
+      },
+      unlock() { try { ac(); } catch (e) {} },
+    };
+  })();
+  document.addEventListener("pointerdown", () => SFX.unlock(), { once: true });
+
   // ---------- game state ----------
   let game = null; // {mode, level, names, st, sel, busy, lastEv, lastSlot}
   const save = () => { if (game && !game.st.over) store.set("save", { mode: game.mode, level: game.level, names: game.names, st: game.st, lastEv: game.lastEv || null }); };
-  const LEVELNAME = { 1: "Easy", 2: "Normal", 3: "Hard" };
+  const LEVELNAME = { 0: "Beginner", 1: "Easy", 2: "Normal", 3: "Hard", 4: "Expert", 5: "Master" };
 
   function startGame(mode, level, names) {
-    game = { mode, level, names, st: P.newGame({}), sel: null, busy: false, lastEv: null, lastSlot: null, handoff: false };
+    game = { mode, level, names, st: P.newGame({}), sel: null, busy: false, lastEv: null, lastSlot: null };
     store.del("save");
     show("game", false);
     backStack.length = 0;
@@ -146,15 +211,15 @@
   function resumeGame() {
     const s = store.get("save", null);
     if (!s) return;
-    game = Object.assign({ sel: null, busy: false, lastSlot: null, handoff: false }, s);
+    game = Object.assign({ sel: null, busy: false, lastSlot: null }, s);
     show("game", false);
     backStack.length = 0;
     afterTurnStart(true);
   }
 
   // whose hand is at the bottom
-  const bottomSeat = () => game.mode === "cpu" ? 0 : (game.handoff ? 1 - game.st.turn : game.st.turn);
-  const isHumanTurn = () => game && !game.st.over && !game.busy && !game.handoff && (game.mode === "pnp" || game.st.turn === 0);
+  const bottomSeat = () => game.mode === "cpu" ? 0 : game.st.turn;
+  const isHumanTurn = () => game && !game.st.over && !game.busy && (game.mode === "pnp" || game.st.turn === 0);
   const seatName = i => game.names[i];
   const seatShort = i => game.mode === "cpu" ? (i === 0 ? "You" : "House") : game.names[i];
   const seatColor = i => i === 0 ? "var(--you)" : i === 1 ? "var(--opp)" : "var(--open)";
@@ -174,9 +239,19 @@
     const st = game.st;
     const col = seatColor(seat);
     let name = game.mode === "cpu" ? (seat === 0 ? "You" : `The House · ${LEVELNAME[game.level]}`) : seatName(seat);
-    const myTurn = !isTop && seat === st.turn && !st.over && !game.handoff;
+    const myTurn = !isTop && seat === st.turn && !st.over;
     const pips = [0, 1, 2, 3].map(k => `<span class="pip${k < st.swapsLeft[seat] ? " on" : ""}"></span>`).join("");
-    const backs = isTop ? `<div class="backs">${st.hands[seat].map(() => '<div class="cback"></div>').join("")}</div>` : "";
+    let backs = "";
+    if (isTop) {
+      // Hands are face up: show the other player's cards, popping in any they just drew.
+      const ids = st.hands[seat].map(c => c.id);
+      const prev = game.prevTop && game.prevTop.seat === seat ? game.prevTop.ids : ids;
+      game.prevTop = { seat, ids };
+      backs = `<div class="opphand">${st.hands[seat].map(c => {
+        const dead = c.r >= 0 && st.board[c.r] && !P.canSteal(st, seat, c);
+        return `<div class="ocard${prev.includes(c.id) ? "" : " pop"}${dead && settings.dim ? " dead" : ""}" role="img" aria-label="${cardName(c)}">${miniSVG(c)}</div>`;
+      }).join("")}</div>`;
+    }
     el.style.color = col;
     el.classList.toggle("turn", seat === st.turn && !st.over);
     el.innerHTML = `<div class="who">${myTurn ? '<span class="turnchip"><span>Your turn</span></span>' : ""}<span class="name">${esc(name)}</span><span class="swaps">Swaps ${pips}</span></div>${backs}<div class="score">${st.scores[seat]}</div>`;
@@ -235,11 +310,9 @@
     // hand
     const hand = $("#hand");
     hand.innerHTML = "";
-    const showHand = !(game.handoff);
     st.hands[me].forEach(c => {
       const b = document.createElement("button");
       b.className = "hcard";
-      if (!showHand) { b.innerHTML = '<div class="cback" style="width:100%;height:100%;border-radius:8px"></div>'; b.disabled = true; hand.appendChild(b); return; }
       b.innerHTML = cardSVG(c);
       b.setAttribute("aria-label", cardName(c));
       if (game.sel === c.id) b.classList.add("sel");
@@ -249,6 +322,7 @@
       b.addEventListener("click", () => {
         if (!isHumanTurn()) return;
         game.sel = game.sel === c.id ? null : c.id;
+        if (game.sel != null) SFX.play("select");
         if (game.sel != null && dead) toast(`The ${RANKS[c.r]} slot is taken. Swap it or keep it.`);
         render();
       });
@@ -278,7 +352,9 @@
     game.lastEv = ev;
     if (ev.slot != null) game.lastSlot = ev.slot;
     render();
-    if (ev.t === "play") floatPts(ev.slot, ev.pts);
+    if (ev.t === "play") { floatPts(ev.slot, ev.pts); SFX.play(ev.pts === 7 ? "seven" : "place"); }
+    else if (ev.t === "steal") SFX.play("steal");
+    else if (ev.t === "discardHand") SFX.play("shuffle");
     if (ev.t === "play" && ev.pts === 7 && (game.mode === "pnp" || ev.p === 0)) buzz(40);
     if (st.over) { store.del("save"); setTimeout(gameOver, 900); return; }
     save();
@@ -293,14 +369,10 @@
       if (st.turn === 1) cpuTurn(resumed ? 400 : null);
       else if (!P.hasPlay(st, 0)) toast("No playable cards. Swap or discard your hand.");
     } else {
-      // pass & play: hide the hand and hand over
-      game.handoff = true;
+      // pass & play: both hands are face up, so just flip the view to whoever's turn it is
       render();
-      const nx = st.turn;
-      $("#hoTitle").textContent = `Pass to ${seatName(nx)}`;
-      $("#hoInfo").textContent = game.lastEv ? describe(game.lastEv) : `${seatName(nx)} goes first.`;
-      $("#hoGo").textContent = `I'm ${seatName(nx)}, show my cards`;
-      setTimeout(() => openOv("ovHandoff"), resumed ? 0 : 650);
+      toast(game.lastEv ? `${seatName(st.turn)}'s turn` : `${seatName(st.turn)} goes first`);
+      if (!P.hasPlay(st, st.turn)) setTimeout(() => toast("No playable cards. Swap or discard your hand."), 1900);
     }
   }
 
@@ -325,6 +397,7 @@
       if (swaps > 0) {
         render();
         toast(`House swapped ${swaps === 1 ? "a card" : swaps + " cards"} · −${swaps}`);
+        SFX.play("swap");
         setTimeout(go, base * 0.8);
       } else go();
     }, delayOverride != null ? delayOverride : base);
@@ -364,6 +437,8 @@
     $("#ovNote").textContent = note;
     openOv("ovOver");
     if (st.winner === 0 && game.mode === "cpu") buzz(80);
+    if (game.mode === "cpu") SFX.play(st.winner === 0 ? "win" : st.winner === 1 ? "lose" : "place");
+    else SFX.play("win");
   }
 
   // ---------- stats ----------
@@ -379,7 +454,7 @@
   }
   function renderStats() {
     const s = store.get("stats", {});
-    $("#statsBody").innerHTML = [1, 2, 3].map(l => {
+    $("#statsBody").innerHTML = [0, 1, 2, 3, 4, 5].map(l => {
       const r = s[l] || { p: 0, w: 0, l: 0, d: 0, best: 0, total: 0 };
       const wr = r.p ? Math.round(r.w / r.p * 100) + "%" : "–";
       const avg = r.p ? (r.total / r.p).toFixed(1) : "–";
@@ -419,7 +494,6 @@
     closeOv("ovPnp");
     startGame("pnp", 0, n);
   });
-  $("#hoGo").addEventListener("click", () => { closeOv("ovHandoff"); game.handoff = false; game.sel = null; render(); if (!P.hasPlay(game.st, game.st.turn)) toast("No playable cards. Swap or discard your hand."); });
   $$("[data-page]").forEach(b => b.addEventListener("click", () => { $$(".overlay.on").forEach(o => o.classList.remove("on")); show(b.dataset.page, true); }));
   $$(".back").forEach(b => b.addEventListener("click", goBack));
   $$("[data-close]").forEach(b => b.addEventListener("click", () => b.closest(".overlay").classList.remove("on")));
@@ -446,6 +520,7 @@
     const nb = $$("#hand .hcard")[st.hands[me].findIndex(x => x.id === ev.got.id)];
     if (nb) nb.classList.add("pop");
     toast(`Drew ${cardName(ev.got)}`);
+    SFX.play("swap");
   });
   $("#btnDiscard").addEventListener("click", () => {
     if (!isHumanTurn()) return;
@@ -461,7 +536,7 @@
     const ov = openOverlay();
     if (ov.length) {
       const id = ov[ov.length - 1];
-      if (id === "ovHandoff" || id === "ovOver") return true;
+      if (id === "ovOver") return true;
       closeOv(id); return true;
     }
     if (current === "game") { openOv("ovMenu"); return true; }

@@ -188,11 +188,12 @@
 
   // ---------- computer opponent ----------
   // Cards the AI can't see: everything not on the board, in its own hand or in the discard pile.
-  function unseenCounts(st, p) {
+  function unseenCounts(st, p, level) {
     const counts = new Array(14).fill(0); // 0..12 ranks, 13 = joker
     const seen = new Set();
     for (const b of st.board) if (b) seen.add(b.card.id);
     for (const c of st.hands[p]) seen.add(c.id);
+    if (level >= 4) for (const c of st.hands[1 - p]) seen.add(c.id); // hands are face up
     for (const c of st.discard) seen.add(c.id);
     let U = 0;
     for (const c of makeDeckCached()) if (!seen.has(c.id)) { counts[c.r < 0 ? 13 : c.r]++; U++; }
@@ -234,7 +235,21 @@
   }
 
   function cloneBoard(b) { return b.slice(); }
-  const TUNE = { lam: 1.0, stealV: 4.6, stealLam: 0.8, jokHold: 3.2, jokHold7: 1.5, swapT: 0.2 };
+  const TUNE = { lam: 1.0, stealV: 4.6, stealLam: 0.8, jokHold: 3.2, jokHold7: 1.5, swapT: 0.2, look: 0.8 };
+
+  // Best score a known hand can make on `board` (hands are face up). Returns {pts, slot}.
+  function bestReply(board, hand) {
+    let pts = 0, slot = -1;
+    for (const c of hand) {
+      if (c.r === -1) {
+        for (let s = 0; s < SLOTS; s++) if (!board[s]) { const v = scoreAt(board, s); if (v > pts) { pts = v; slot = s; } }
+      } else if (!board[c.r]) {
+        const v = scoreAt(board, c.r);
+        if (v > pts) { pts = v; slot = c.r; }
+      }
+    }
+    return { pts, slot };
+  }
 
   // Value of a single turn-ending move for player p (higher is better).
   function moveValue(st, p, m, level, unseen) {
@@ -242,12 +257,28 @@
     if (m.type === "steal") {
       const b = cloneBoard(st.board);
       b[m.slot] = { card, owner: p };
+      if (level >= 4) return TUNE.stealV - TUNE.lam * bestReply(b, st.hands[1 - p]).pts;
       return level >= 3 ? TUNE.stealV - TUNE.stealLam * oppExpectation(b, unseen) : 3;
     }
     const pts = scoreAt(st.board, m.slot);
     let v = pts;
     if (card.r === -1) v -= (level >= 3 ? (7 - pts > 0 ? TUNE.jokHold : TUNE.jokHold7) : (pts < 7 ? 2.5 : 0)); // keep Jokers for big plays
-    if (level >= 3) {
+    if (level >= 4) {
+      // Expert/Master: the other hand is face up, so check its actual best reply.
+      const b = cloneBoard(st.board);
+      b[m.slot] = { card, owner: p };
+      const opp = st.hands[1 - p];
+      const rep = bestReply(b, opp);
+      v -= TUNE.lam * rep.pts;
+      if (card.r === -1 && opp.some(c => c.r === m.slot)) v -= 2.5; // they could steal this Joker
+      if (level >= 5 && filled(st) + 2 < SLOTS) {
+        // Master: also look one turn further, at our own follow-up after their best reply.
+        const b2 = rep.slot >= 0 ? cloneBoard(b) : b;
+        if (rep.slot >= 0) b2[rep.slot] = { card: { id: -1, r: rep.slot }, owner: 1 - p };
+        const rest = st.hands[p].filter(c => c.id !== card.id);
+        v += TUNE.look * bestReply(b2, rest).pts;
+      }
+    } else if (level >= 3) {
       const b = cloneBoard(st.board);
       b[m.slot] = { card, owner: p };
       v -= TUNE.lam * oppExpectation(b, unseen);
@@ -266,11 +297,12 @@
   function bestPlay(st, p, level, rng, unseen) {
     const moves = playMoves(st, p);
     if (!moves.length) return null;
-    if (level <= 1) {
+    if (level <= 0) return moves[Math.floor(rng() * moves.length)]; // Beginner: anything legal
+    if (level === 1) {
       // Easy: usually random, sometimes takes the obvious best score.
       if (rng() < 0.55) return moves[Math.floor(rng() * moves.length)];
     }
-    unseen = unseen || unseenCounts(st, p);
+    unseen = unseen || unseenCounts(st, p, level);
     let best = null, bv = -Infinity;
     for (const m of moves) {
       const v = moveValue(st, p, m, level, unseen) + rng() * 0.01;
@@ -305,7 +337,7 @@
     // Swaps (Normal and Hard only).
     if (level >= 2) {
       for (let guard = 0; guard < 4; guard++) {
-        const unseen = unseenCounts(st, p);
+        const unseen = unseenCounts(st, p, level);
         const cur = bestPlay(st, p, level, rng, unseen);
         const curV = cur ? cur.value : -1;
         let pick = null, pg = level >= 3 ? TUNE.swapT : 1.5;

@@ -1,6 +1,6 @@
 # Portau
 
-An unofficial, fan-made Android version of **Portau**, the two-player card game from Warframe (Tau update). Play the House at three difficulty levels, or pass one phone between two people.
+An unofficial, fan-made Android version of **Portau**, the two-player card game from Warframe (Tau update). Play the House at six difficulty levels, or pass one phone between two people.
 
 Portau and Warframe belong to Digital Extremes. This project isn't affiliated with them.
 
@@ -10,8 +10,10 @@ Open the [latest release](../../releases/latest) on your Android phone, tap the 
 
 ## What's in it
 
-- Play the House: Easy, Normal or Hard
-- Pass & Play for two people on one phone, with the hand hidden between turns
+- Play the House: Beginner, Easy, Normal, Hard, Expert or Master
+- Pass & Play for two people on one phone
+- Both hands are face up, like the in-game version
+- Card sounds, with a special chime for 7-point plays
 - Three looks: Lastbloom Lounge, Orokin Marble and Neon 1999, all with engraved-metal cards
 - Point previews, rules screen, stats per difficulty, and an auto-saved game you can continue
 

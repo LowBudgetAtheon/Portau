@@ -36,9 +36,12 @@
         <button class="btn solid" id="btnContinue" hidden>Continue game</button>
         <div class="label">Play the House</div>
         <div class="levels">
+          <button class="btn" data-level="0">Beginner</button>
           <button class="btn" data-level="1">Easy</button>
           <button class="btn" data-level="2">Normal</button>
           <button class="btn" data-level="3">Hard</button>
+          <button class="btn" data-level="4">Expert</button>
+          <button class="btn" data-level="5">Master</button>
         </div>
         <button class="btn" id="btnPnp">Pass &amp; Play</button>
         <div class="row2">
@@ -87,6 +90,7 @@
             <li>Tap a card in your hand, then tap its glowing slot. A card can only go in the slot with its own rank.</li>
             <li>A <b>Joker</b> can go in any empty slot and scores like a normal card.</li>
             <li>After you play, you draw back up to 4 cards.</li>
+            <li>Both hands are face up, so you can always see what your opponent could play next.</li>
           </ul>
           <h3>Scoring</h3>
           <ul>
@@ -103,6 +107,15 @@
           <p>Pay 1 point to trade one card for a new one. You get 4 swaps per match and can use several in one turn. You can't swap away a card you drew this turn, and you need at least 1 point to pay.</p>
           <h3>Discarding your hand</h3>
           <p>If none of your cards can be played, you can discard your whole hand for 4 new cards. It's free, but it ends your turn.</p>
+          <h3>The House's difficulty levels</h3>
+          <ul>
+            <li><b>Beginner:</b> plays any legal card at random.</li>
+            <li><b>Easy:</b> often random, sometimes grabs the best score.</li>
+            <li><b>Normal:</b> takes the best score it can and dumps dead cards.</li>
+            <li><b>Hard:</b> avoids setting you up, swaps when it pays.</li>
+            <li><b>Expert:</b> reads your hand to block your best play.</li>
+            <li><b>Master:</b> also plans its own next turn.</li>
+          </ul>
           <h3>House rules in this app</h3>
           <p class="muted">The official rules don't cover these, so the app uses: a 56-card deck (four suits of Ace–King plus 4 Jokers), one random card placed to start, a random first player, discards reshuffled if the deck runs out, and ties count as a draw.</p>
         </div>
@@ -118,6 +131,7 @@
         <div class="themes" id="themeOpts"></div>
         <div class="cols">
           <div class="setting"><div class="t"><b>Point previews</b><span>Show what each slot would score</span></div><button class="toggle" role="switch" data-set="previews" aria-label="Point previews"></button></div>
+          <div class="setting"><div class="t"><b>Sounds</b><span>Card sounds and the 7-point chime</span></div><button class="toggle" role="switch" data-set="sound" aria-label="Sounds"></button></div>
           <div class="setting"><div class="t"><b>Vibration</b><span>Buzz when you score 7</span></div><button class="toggle" role="switch" data-set="vibrate" aria-label="Vibration"></button></div>
           <div class="setting"><div class="t"><b>House speed</b><span>How long the House takes per turn</span></div><div class="seg" id="speedSeg"><button data-speed="slow">Slow</button><button data-speed="normal">Normal</button><button data-speed="fast">Fast</button></div></div>
           <div class="setting"><div class="t"><b>Highlight dead cards</b><span>Dim cards whose slot is already filled</span></div><button class="toggle" role="switch" data-set="dim" aria-label="Highlight dead cards"></button></div>
@@ -161,11 +175,6 @@
     <div class="row"><button class="btn ghost" data-close>Cancel</button><button class="btn solid" id="btnPnpStart">Start</button></div>
   </div></div>
 
-  <div class="overlay" id="ovHandoff"><div class="dialog pill">
-    <h2 id="hoTitle">Pass to …</h2>
-    <p id="hoInfo"></p>
-    <button class="btn solid" id="hoGo">Show my cards</button>
-  </div></div>
 
   <div class="overlay" id="ovOver"><div class="dialog pill">
     <h2 id="ovTitle">You win!</h2>
