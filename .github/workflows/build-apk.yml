@@ -2,6 +2,7 @@ name: Build APK
 
 # Builds a signed APK and publishes it as a GitHub Release.
 # Runs on every push to main that touches the app, or by hand from the Actions tab.
+# Needs the signing secrets described in docs/SETUP.md.
 on:
   push:
     branches: [main]
