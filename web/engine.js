@@ -105,7 +105,7 @@
   function canSteal(st, p, card) {
     if (card.r < 0) return false;
     const b = st.board[card.r];
-    return !!(b && b.card.r === -1 && b.owner !== p);
+    return !!(b && b.card.r === -1); // any Joker on the board, yours or theirs
   }
   function hasPlay(st, p) {
     for (const c of st.hands[p]) {
