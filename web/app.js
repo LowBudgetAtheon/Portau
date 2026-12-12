@@ -489,8 +489,7 @@
     if (game.sel != null) {
       SFX.play("select");
       const c = st.hands[me].find(x => x.id === id);
-      if (c.r === -1 && !P.jokerOk(st.board)) toast("The Joker can't be played in the last slot");
-      else if (c.r >= 0 && st.board[c.r] && !P.canSteal(st, me, c)) toast(isFx() ? "No open slot for this card. Discard it to draw a new one." : `The ${RANKS[c.r]} slot is taken. Swap it or keep it.`);
+      if (c.r >= 0 && st.board[c.r] && !P.canSteal(st, me, c)) toast(isFx() ? "No open slot for this card. Discard it to draw a new one." : `The ${RANKS[c.r]} slot is taken. Swap it or keep it.`);
     }
     render();
   }

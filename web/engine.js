@@ -95,8 +95,8 @@
 
   // ---------- legal moves ----------
   const empties = b => b.reduce((n, x) => n + (x ? 0 : 1), 0);
-  // A Joker can go in any empty slot except the very last one (matches the in-game version).
-  const jokerOk = b => empties(b) > 1;
+  // A Joker can go in any empty slot, the last one included.
+  const jokerOk = b => empties(b) > 0;
   function canPlace(st, p, card, slot) {
     if (st.board[slot]) return false;
     if (card.r === -1) return jokerOk(st.board);
@@ -230,7 +230,7 @@
     for (let s = 0; s < SLOTS; s++) if (!board[s]) empties.push({ s, v: scoreAt(board, s) });
     if (!empties.length) return 0;
     empties.sort((a, b) => b.v - a.v);
-    let n = empties.length > 1 ? counts[13] : 0, prev = pAny(n, U), E = 0;
+    let n = counts[13], prev = pAny(n, U), E = 0;
     // A Joker lets them take the best slot.
     let first = true;
     for (const e of empties) {
