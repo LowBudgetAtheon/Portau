@@ -10,6 +10,9 @@
 <!-- shared gradient for the engraved metal cards -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <linearGradient id="diaFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a5476"></stop><stop offset=".5" stop-color="#14304a"></stop><stop offset="1" stop-color="#0a1a2b"></stop>
+    </linearGradient>
     <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" style="stop-color: var(--m1)"></stop>
       <stop offset=".5" style="stop-color: var(--m2)"></stop>
@@ -55,15 +58,40 @@
 
   <!-- GAME -->
   <section id="game" class="screen">
+    <!-- In-game style backdrop (Fornax theme only): velvet lounge booth with neon trim -->
+    <svg id="fxBg" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="fxBase" cx="50%" cy="55%" r="75%"><stop offset="0" stop-color="#14233a"/><stop offset=".6" stop-color="#0a1322"/><stop offset="1" stop-color="#04080f"/></radialGradient>
+        <linearGradient id="fxVelvet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a2f45"/><stop offset=".55" stop-color="#6e2236"/><stop offset="1" stop-color="#4a1424"/></linearGradient>
+        <pattern id="fxQuilt" width="26" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 L13 0 L26 9 L13 18 Z" fill="none" stroke="#2a0812" stroke-opacity=".35" stroke-width="1"/><circle cx="13" cy="9" r="1.2" fill="#2a0812" fill-opacity=".45"/></pattern>
+        <filter id="fxGlow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width="844" height="390" fill="url(#fxBase)"/>
+      <!-- top booth back -->
+      <path d="M0 0 H844 V40 C700 92 560 108 422 108 C284 108 144 92 0 40 Z" fill="url(#fxVelvet)"/>
+      <path d="M0 0 H844 V40 C700 92 560 108 422 108 C284 108 144 92 0 40 Z" fill="url(#fxQuilt)"/>
+      <!-- seat band behind the board -->
+      <path d="M0 150 C160 132 300 128 422 128 C544 128 684 132 844 150 V250 C684 236 544 232 422 232 C300 232 160 236 0 250 Z" fill="url(#fxVelvet)" opacity=".92"/>
+      <path d="M0 150 C160 132 300 128 422 128 C544 128 684 132 844 150 V250 C684 236 544 232 422 232 C300 232 160 236 0 250 Z" fill="url(#fxQuilt)"/>
+      <!-- neon trim -->
+      <g fill="none" stroke-linecap="round" filter="url(#fxGlow)">
+        <path d="M0 44 C144 96 284 112 422 112 C560 112 700 96 844 44" stroke="#3fb4ff" stroke-width="2.2" stroke-opacity=".85"/>
+        <path d="M30 118 C200 126 330 122 420 120 C560 116 700 104 820 86" stroke="#2d7fd6" stroke-width="1.6" stroke-opacity=".7"/>
+        <path d="M0 254 C160 240 300 236 422 236 C544 236 684 240 844 254" stroke="#3fb4ff" stroke-width="2" stroke-opacity=".75"/>
+        <path d="M40 330 C160 300 260 318 360 352 M500 360 C600 320 700 306 820 318" stroke="#2a8ce0" stroke-width="2.4" stroke-opacity=".55"/>
+        <path d="M0 372 C120 352 220 360 300 384" stroke="#55c8ff" stroke-width="1.4" stroke-opacity=".45"/>
+      </g>
+    </svg>
     <div class="wrap">
       <div class="topbar">
         <button class="iconbtn" id="btnMenu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="brand"><h1>PORTAU</h1><span id="gameSub">at the Lastbloom Lounge</span></div>
         <p id="lastMove" class="pill"></p>
         <div class="player pill" id="topPlayer"></div>
-        <button class="iconbtn" data-page="rules" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.6M12 17h.01"/></svg></button>
+        <button class="iconbtn" id="btnHelp" data-page="rules" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.6M12 17h.01"/></svg></button>
       </div>
       <div class="divider" aria-hidden="true"><i></i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2"><circle cx="12" cy="6.5" r="3.5"/><circle cx="17.2" cy="10.3" r="3.5"/><circle cx="15.2" cy="16.5" r="3.5"/><circle cx="8.8" cy="16.5" r="3.5"/><circle cx="6.8" cy="10.3" r="3.5"/></svg><i></i></div>
+      <div id="oppHand"></div>
       <div id="board"></div>
       <div class="bottom">
         <div class="player pill" id="botPlayer"></div>
@@ -73,6 +101,7 @@
           <button class="btn ghost" id="btnDiscard">Discard hand</button>
         </div>
       </div>
+      <div id="hint"></div>
     </div>
     <div id="toast"></div>
   </section>
@@ -102,22 +131,22 @@
         </div>
         <div>
           <h3>Stealing a Joker</h3>
-          <p>If your opponent's Joker sits in a slot and you hold that slot's rank, you can play your card there instead. The Joker goes into your hand. Stealing scores nothing and ends your turn.</p>
+          <p>If your opponent's Joker sits in a slot and you hold that slot's rank, you can play your card there instead. The Joker goes into your hand. Stealing scores 1 point and ends your turn. A Joker can't be played into the very last empty slot.</p>
           <h3>Swapping</h3>
-          <p>Pay 1 point to trade one card for a new one. You get 4 swaps per match and can use several in one turn. You can't swap away a card you drew this turn, and you need at least 1 point to pay.</p>
+          <p>Pay 1 point to discard one card and draw a new one: drag it onto the red box (or select it and tap the box). You can do this several times in a turn, but you can't discard a card you drew this turn, and you need at least 1 point to pay.</p>
           <h3>Discarding your hand</h3>
           <p>If none of your cards can be played, you can discard your whole hand for 4 new cards. It's free, but it ends your turn.</p>
           <h3>The House's difficulty levels</h3>
           <ul>
             <li><b>Beginner:</b> plays any legal card at random.</li>
             <li><b>Easy:</b> often random, sometimes grabs the best score.</li>
-            <li><b>Normal:</b> takes the best score it can and dumps dead cards.</li>
+            <li><b>Normal:</b> plays like the House in the real game: always the highest score, and when stuck it swaps one card, then discards its hand.</li>
             <li><b>Hard:</b> avoids setting you up, swaps when it pays.</li>
             <li><b>Expert:</b> reads your hand to block your best play.</li>
             <li><b>Master:</b> also plans its own next turn.</li>
           </ul>
           <h3>House rules in this app</h3>
-          <p class="muted">The official rules don't cover these, so the app uses: a 56-card deck (four suits of Ace–King plus 4 Jokers), one random card placed to start, a random first player, discards reshuffled if the deck runs out, and ties count as a draw.</p>
+          <p class="muted">Matched to the in-game version: stealing a Joker scores 1, a Joker can't fill the last slot, and there's no limit of 4 swaps per match. Not covered by the official rules, so the app uses: a 56-card deck (four suits of Ace–King plus 4 Jokers), one random card placed to start, a random first player, discards reshuffled if the deck runs out, and ties count as a draw.</p>
         </div>
       </div>
     </div>
@@ -134,6 +163,7 @@
           <div class="setting"><div class="t"><b>Sounds</b><span>Card sounds and the 7-point chime</span></div><button class="toggle" role="switch" data-set="sound" aria-label="Sounds"></button></div>
           <div class="setting"><div class="t"><b>Vibration</b><span>Buzz when you score 7</span></div><button class="toggle" role="switch" data-set="vibrate" aria-label="Vibration"></button></div>
           <div class="setting"><div class="t"><b>House speed</b><span>How long the House takes per turn</span></div><div class="seg" id="speedSeg"><button data-speed="slow">Slow</button><button data-speed="normal">Normal</button><button data-speed="fast">Fast</button></div></div>
+          <div class="setting"><div class="t"><b>Card style</b><span>Theme default, classic white, or engraved metal</span></div><div class="seg" id="cardSeg"><button data-cards="auto">Theme</button><button data-cards="paper">Classic</button><button data-cards="metal">Metal</button></div></div>
           <div class="setting"><div class="t"><b>Highlight dead cards</b><span>Dim cards whose slot is already filled</span></div><button class="toggle" role="switch" data-set="dim" aria-label="Highlight dead cards"></button></div>
         </div>
       </div>

@@ -14,7 +14,8 @@ Open the [latest release](../../releases/latest) on your Android phone, tap the 
 - Pass & Play for two people on one phone
 - Both hands are face up, like the in-game version
 - Card sounds, with a special chime for 7-point plays
-- Three looks: Lastbloom Lounge, Orokin Marble and Neon 1999, all with engraved-metal cards
+- Four looks: Fornax (modelled on the in-game table, the default), Lastbloom Lounge, Orokin Marble and Neon 1999; classic white or engraved-metal cards
+- Drag a card onto a slot to play it, or onto the discard box to swap it
 - Point previews, rules screen, stats per difficulty, and an auto-saved game you can continue
 
 ## How it's built
@@ -25,4 +26,4 @@ Open the [latest release](../../releases/latest) on your Android phone, tap the 
 
 ## Rules used
 
-The official rules don't settle everything, so the app uses a 56-card deck (four suits of Ace–King plus 4 Jokers), 4-card hands, one random opening card, a random first player, swaps that cost 1 point (4 per match, at least 1 point needed), stealing a Joker ends your turn, discards reshuffle into the deck if it runs out, and ties are a draw.
+Matched to footage of the in-game version: stealing a Joker scores 1 point and ends your turn, a Joker can't fill the last open slot, and swaps cost 1 point with no per-match limit (a card drawn this turn can't be swapped). Normal difficulty copies the in-game House: it always takes the highest score, and when stuck it swaps one card and then discards its hand. Not covered anywhere, so the app uses a 56-card deck (four suits of Ace–King plus 4 Jokers), 4-card hands, one random opening card, a random first player, discards reshuffled into the deck if it runs out, and ties are a draw.

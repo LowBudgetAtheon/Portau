@@ -6,6 +6,7 @@
   const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
   const SUITS = ["bloom", "core", "moon", "sun"];
   const HAND = 4, SWAPS = 4, JOKERS = 4, SLOTS = 13;
+  const STEAL_PTS = 1; // the in-game version awards 1 point for stealing a Joker
 
   // ---------- random ----------
   function makeRng(seed) {
@@ -93,9 +94,13 @@
   function filled(st) { return st.board.filter(Boolean).length; }
 
   // ---------- legal moves ----------
+  const empties = b => b.reduce((n, x) => n + (x ? 0 : 1), 0);
+  // A Joker can go in any empty slot except the very last one (matches the in-game version).
+  const jokerOk = b => empties(b) > 1;
   function canPlace(st, p, card, slot) {
     if (st.board[slot]) return false;
-    return card.r === -1 || card.r === slot;
+    if (card.r === -1) return jokerOk(st.board);
+    return card.r === slot;
   }
   function canSteal(st, p, card) {
     if (card.r < 0) return false;
@@ -105,13 +110,15 @@
   function hasPlay(st, p) {
     for (const c of st.hands[p]) {
       if (canSteal(st, p, c)) return true;
-      if (c.r === -1) { if (st.board.some(x => !x)) return true; }
+      if (c.r === -1) { if (jokerOk(st.board)) return true; }
       else if (!st.board[c.r]) return true;
     }
     return false;
   }
   function canSwap(st, p, card) {
-    return !st.over && st.turn === p && st.swapsLeft[p] > 0 && st.scores[p] >= 1 &&
+    // No per-match limit (the in-game version allows more than 4); a card drawn this
+    // turn can't be swapped again, which caps it at 4 swaps per turn.
+    return !st.over && st.turn === p && st.scores[p] >= 1 &&
       !st.fresh.includes(card.id) && st.hands[p].some(c => c.id === card.id);
   }
   // Every move that ends the turn.
@@ -119,7 +126,7 @@
     const out = [];
     for (const c of st.hands[p]) {
       if (c.r === -1) {
-        for (let s = 0; s < SLOTS; s++) if (!st.board[s]) out.push({ type: "play", id: c.id, slot: s });
+        if (jokerOk(st.board)) for (let s = 0; s < SLOTS; s++) if (!st.board[s]) out.push({ type: "play", id: c.id, slot: s });
       } else if (!st.board[c.r]) out.push({ type: "play", id: c.id, slot: c.r });
       else if (canSteal(st, p, c)) out.push({ type: "steal", id: c.id, slot: c.r });
     }
@@ -149,12 +156,13 @@
       const joker = st.board[card.r].card;
       hand.splice(idx, 1, joker);
       st.board[card.r] = { card, owner: p };
-      Object.assign(ev, { card, slot: card.r, joker, pts: 0 });
+      st.scores[p] += STEAL_PTS;
+      Object.assign(ev, { card, slot: card.r, joker, pts: STEAL_PTS });
       endTurn(st, ev);
     } else if (move.type === "swap") {
       if (!card || !canSwap(st, p, card)) throw new Error("illegal swap");
       st.scores[p] -= 1;
-      st.swapsLeft[p] -= 1;
+      if (st.swapsLeft) st.swapsLeft[p] = Math.max(0, st.swapsLeft[p] - 1);
       st.discard.push(card);
       const nc = draw(st, rng);
       hand.splice(idx, 1, nc);
@@ -222,7 +230,7 @@
     for (let s = 0; s < SLOTS; s++) if (!board[s]) empties.push({ s, v: scoreAt(board, s) });
     if (!empties.length) return 0;
     empties.sort((a, b) => b.v - a.v);
-    let n = counts[13], prev = pAny(n, U), E = 0;
+    let n = empties.length > 1 ? counts[13] : 0, prev = pAny(n, U), E = 0;
     // A Joker lets them take the best slot.
     let first = true;
     for (const e of empties) {
@@ -242,7 +250,7 @@
     let pts = 0, slot = -1;
     for (const c of hand) {
       if (c.r === -1) {
-        for (let s = 0; s < SLOTS; s++) if (!board[s]) { const v = scoreAt(board, s); if (v > pts) { pts = v; slot = s; } }
+        if (jokerOk(board)) for (let s = 0; s < SLOTS; s++) if (!board[s]) { const v = scoreAt(board, s); if (v > pts) { pts = v; slot = s; } }
       } else if (!board[c.r]) {
         const v = scoreAt(board, c.r);
         if (v > pts) { pts = v; slot = c.r; }
@@ -258,11 +266,12 @@
       const b = cloneBoard(st.board);
       b[m.slot] = { card, owner: p };
       if (level >= 4) return TUNE.stealV - TUNE.lam * bestReply(b, st.hands[1 - p]).pts;
-      return level >= 3 ? TUNE.stealV - TUNE.stealLam * oppExpectation(b, unseen) : 3;
+      if (level >= 3) return TUNE.stealV - TUNE.stealLam * oppExpectation(b, unseen);
+      return STEAL_PTS; // Normal (in-game House) just counts the point
     }
     const pts = scoreAt(st.board, m.slot);
     let v = pts;
-    if (card.r === -1) v -= (level >= 3 ? (7 - pts > 0 ? TUNE.jokHold : TUNE.jokHold7) : (pts < 7 ? 2.5 : 0)); // keep Jokers for big plays
+    if (card.r === -1 && level !== 2) v -= (level >= 3 ? (7 - pts > 0 ? TUNE.jokHold : TUNE.jokHold7) : (pts < 7 ? 2.5 : 0)); // keep Jokers for big plays
     if (level >= 4) {
       // Expert/Master: the other hand is face up, so check its actual best reply.
       const b = cloneBoard(st.board);
@@ -284,12 +293,13 @@
       v -= TUNE.lam * oppExpectation(b, unseen);
       if (filled(st) + 1 === SLOTS) v += 0; // last card: nothing to give away
     } else if (level === 2) {
-      // Light touch: avoid leaving an obvious 7 behind.
+      // Normal copies the in-game House: always the most points now; only when two
+      // plays score the same does it prefer the one that leaves fewer 7-point gaps.
       const b = cloneBoard(st.board);
       b[m.slot] = { card, owner: p };
       let sevens = 0;
       for (let s = 0; s < SLOTS; s++) if (!b[s] && scoreAt(b, s) === 7) sevens++;
-      v -= 0.15 * sevens;
+      v -= 0.01 * sevens;
     }
     return v;
   }
@@ -334,8 +344,23 @@
     rng = rng || Math.random;
     const p = st.turn;
     const moves = [];
-    // Swaps (Normal and Hard only).
-    if (level >= 2) {
+    if (level === 2) {
+      // In-game House: with nothing playable it pays 1 point to swap one card,
+      // plays it if it can, and otherwise discards the whole hand.
+      if (!playMoves(st, p).length) {
+        const options = st.hands[p].filter(c => canSwap(st, p, c));
+        if (options.length) {
+          const mv = { type: "swap", id: options[Math.floor(rng() * options.length)].id };
+          apply(st, mv, rng);
+          moves.push(mv);
+        }
+      }
+      const bp = bestPlay(st, p, level, rng);
+      moves.push(bp ? bp.move : { type: "discardHand" });
+      return moves;
+    }
+    // Swaps (Hard and up).
+    if (level >= 3) {
       for (let guard = 0; guard < 4; guard++) {
         const unseen = unseenCounts(st, p, level);
         const cur = bestPlay(st, p, level, rng, unseen);
@@ -347,8 +372,6 @@
           const g = swapGain(st, p, c, level, unseen, curV);
           if (g > pg) { pg = g; pick = c; }
         }
-        // Hard keeps one swap in reserve until late in the match.
-        if (pick && level >= 3 && st.swapsLeft[p] === 1 && filled(st) < 9 && pg < 2) pick = null;
         if (!pick) break;
         const mv = { type: "swap", id: pick.id };
         apply(st, mv, rng);
@@ -365,14 +388,14 @@
   function preview(st, p, card) {
     const out = [];
     if (card.r === -1) {
-      for (let s = 0; s < SLOTS; s++) if (!st.board[s]) out.push({ slot: s, kind: "play", pts: scoreAt(st.board, s) });
+      if (jokerOk(st.board)) for (let s = 0; s < SLOTS; s++) if (!st.board[s]) out.push({ slot: s, kind: "play", pts: scoreAt(st.board, s) });
     } else if (!st.board[card.r]) out.push({ slot: card.r, kind: "play", pts: scoreAt(st.board, card.r) });
-    else if (canSteal(st, p, card)) out.push({ slot: card.r, kind: "steal", pts: 0 });
+    else if (canSteal(st, p, card)) out.push({ slot: card.r, kind: "steal", pts: STEAL_PTS });
     return out;
   }
 
   const api = {
-    RANKS, SUITS, HAND, SWAPS, SLOTS,
+    RANKS, SUITS, HAND, SWAPS, SLOTS, STEAL_PTS, jokerOk,
     makeRng, newGame, apply, playMoves, hasPlay, canSwap, canSteal, scoreAt, neighbours,
     preview, aiTurn, filled, TUNE,
   };

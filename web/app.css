@@ -202,3 +202,104 @@ table.stats th { font-weight: 500; color: var(--muted); font-size: 12px; letter-
 .names input { width: 100%; height: 44px; margin-top: 4px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 16px; padding: 0 12px; user-select: text; -webkit-user-select: text; }
 #toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; color: var(--text); opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
 #toast.on { opacity: 1; }
+
+/* =====================================================================
+   Fornax theme: modelled on the in-game Portau table (velvet booth,
+   neon trim, crystal slots, white playing cards). Default look.
+   ===================================================================== */
+[data-theme="fornax"] {
+  --bg: #0A1322;
+  --bg-img: radial-gradient(80% 70% at 50% 55%, #14233a 0%, #0a1322 60%, #04080f 100%);
+  --text: #FFFFFF; --muted: #B7C6D9; --accent: #7FD8FF; --accent-ink: #06121F; --accent2: #E9B949;
+  --you: #7FD8FF; --opp: #FF8C9E; --open: #C9D3DF; --owner-ink: #06121F;
+  --panel: rgba(6,14,26,.78); --line: rgba(127,216,255,.55); --line-soft: rgba(127,216,255,.25);
+  --empty: transparent;
+  --slot-radius: 4px; --card-radius: 4px; --btn-radius: 6px; --panel-radius: 8px;
+  --panel-shadow: 0 0 0 1px rgba(127,216,255,.15);
+  --glow: 0 0 0 2px #F3D36B, 0 0 16px rgba(243,211,107,.75);
+  --f-display: "Jost", system-ui, sans-serif; --f-accent: "Jost", system-ui, sans-serif; --f-body: "Jost", system-ui, sans-serif;
+  --title-spacing: .18em;
+  --m1: #46524E; --m2: #2C3634; --m3: #1B2321; --gold: #E2C48A; --hex: #141A19;
+  --overlay: rgba(4,8,15,.86);
+  --ornament: none;
+  --red: #E3262E; --cyan: #239FD6; --paper: #F7F5EF; --paper-edge: #CDBF8F;
+}
+#fxBg, #oppHand, #hint { display: none; }
+[data-theme="fornax"] #fxBg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-theme="fornax"] #game .wrap { display: block; padding: 0; }
+[data-theme="fornax"] .divider, [data-theme="fornax"] #game .topbar .brand, [data-theme="fornax"] #lastMove, [data-theme="fornax"] #toast { display: none; }
+[data-theme="fornax"] #game .topbar { position: static; height: auto; }
+[data-theme="fornax"] #btnMenu { position: absolute; right: 52px; top: 4px; color: #DDE8F5; }
+[data-theme="fornax"] #btnHelp { position: absolute; right: 8px; top: 4px; color: #DDE8F5; }
+
+/* player blocks: score above a glowing avatar frame */
+[data-theme="fornax"] .player { position: absolute; left: 14px; width: 92px; padding: 0; border: 0; background: none; box-shadow: none; flex-direction: column; align-items: center; gap: 4px; }
+[data-theme="fornax"] #topPlayer { top: 6px; }
+[data-theme="fornax"] #botPlayer { top: 258px; }
+[data-theme="fornax"] .player .fxscore { font-weight: 600; font-size: 15px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+[data-theme="fornax"] .player .fxav { width: 56px; height: 56px; border-radius: 8px; background: linear-gradient(160deg, #1d3550, #0b1626); box-shadow: 0 0 0 2px #cfe8ff, 0 0 0 4px rgba(10,20,34,.9), 0 0 0 5px rgba(127,216,255,.5); display: flex; align-items: center; justify-content: center; transition: box-shadow .3s; }
+[data-theme="fornax"] .player.turn .fxav { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(10,20,34,.9), 0 0 0 5px #7FD8FF, 0 0 22px 6px rgba(127,216,255,.65); animation: fxPulse 1.6s ease-in-out infinite; }
+@keyframes fxPulse { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(10,20,34,.9), 0 0 0 5px #7FD8FF, 0 0 30px 10px rgba(127,216,255,.45); } }
+[data-theme="fornax"] .player .fxstatus { font-size: 12px; font-weight: 500; color: #DDE8F5; }
+[data-theme="fornax"] .player .fxname { font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the other player's hand, face up, top centre */
+[data-theme="fornax"] #oppHand { display: flex; position: absolute; left: 50%; top: 6px; transform: translateX(-50%); gap: 0; }
+[data-theme="fornax"] #oppHand .ocard { width: 52px; height: 73px; margin: 0 -3px; border-radius: 4px; overflow: visible; box-shadow: 0 3px 8px rgba(0,0,0,.55); }
+[data-theme="fornax"] #oppHand .ocard:nth-child(1) { transform: rotate(-5deg) translateY(3px); }
+[data-theme="fornax"] #oppHand .ocard:nth-child(2) { transform: rotate(-1.5deg); }
+[data-theme="fornax"] #oppHand .ocard:nth-child(3) { transform: rotate(1.5deg); }
+[data-theme="fornax"] #oppHand .ocard:nth-child(4) { transform: rotate(5deg) translateY(3px); }
+[data-theme="fornax"] #topPlayer .opphand { display: none; }
+
+/* board: crystal slots */
+[data-theme="fornax"] #board { position: absolute; left: 108px; right: 20px; top: 118px; gap: 2px; }
+[data-theme="fornax"] .slot { gap: 0; }
+[data-theme="fornax"] .slot .plaque { display: none; }
+[data-theme="fornax"] .slot .cell { height: 112px; background: none; border: 0; border-radius: 0; overflow: visible; }
+[data-theme="fornax"] .slot .cell.empty { border: 0; background: none; }
+[data-theme="fornax"] .slot .cell.empty::after, [data-theme="fornax"] .slot .cell.target::after { display: none; }
+[data-theme="fornax"] .slot .cell svg.dia { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 4px rgba(80,180,255,.35)); }
+[data-theme="fornax"] .slot .cell.filled { overflow: visible; }
+[data-theme="fornax"] .slot .cell.filled .pcard { position: absolute; left: 50%; top: 50%; width: 54px; height: 76px; margin: -38px 0 0 -27px; box-shadow: 0 3px 8px rgba(0,0,0,.5); border-radius: 4px; }
+[data-theme="fornax"] .slot .cell.filled .pcard svg { width: 100%; height: 100%; display: block; }
+[data-theme="fornax"] .slot .cell.filled .own { position: absolute; left: 50%; bottom: 8px; width: 30px; height: 3px; margin-left: -15px; border-radius: 2px; font-size: 0; padding: 0; }
+[data-theme="fornax"] .slot .cell.target { background: none; box-shadow: none; }
+[data-theme="fornax"] .slot .cell.target .fxbox { position: absolute; left: 6%; right: 6%; top: 12%; bottom: 12%; border: 2px solid #8FE3FF; border-radius: 3px; box-shadow: 0 0 12px rgba(143,227,255,.8), inset 0 0 10px rgba(143,227,255,.35); }
+[data-theme="fornax"] .slot .cell .fxtip { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-size: 13px; color: #D8F4FF; text-shadow: 0 0 6px rgba(127,216,255,.9), 0 1px 3px #000; display: flex; flex-direction: column; align-items: center; line-height: 1; z-index: 3; }
+[data-theme="fornax"] .slot .cell .fxtip svg { width: 12px; height: 12px; margin-top: 2px; }
+[data-theme="fornax"] .slot .cell.target .pts, [data-theme="fornax"] .slot .cell.target .why, [data-theme="fornax"] .slot .cell.filled.target .stealtag { display: none; }
+[data-theme="fornax"] .slot .cell.flash .pcard { box-shadow: 0 0 0 2px #FF8C9E, 0 0 16px #FF8C9E; }
+[data-theme="fornax"] .float { top: -6px; font-family: "Jost", sans-serif; font-weight: 600; font-size: 22px; color: #FFE58A; text-shadow: 0 0 10px rgba(255,210,90,.9), 0 2px 4px #000; }
+
+/* your hand */
+[data-theme="fornax"] .bottom { position: static; }
+[data-theme="fornax"] #hand { position: absolute; left: 50%; top: 250px; transform: translateX(-50%); height: 96px; gap: 0; }
+[data-theme="fornax"] .hcard { width: 66px; height: 92px; margin: 0 -2px; box-shadow: 0 4px 10px rgba(0,0,0,.55); border-radius: 4px; }
+[data-theme="fornax"] .hcard svg { border-radius: 4px; }
+[data-theme="fornax"] .hcard:nth-child(1) { transform: rotate(-4deg) translateY(4px); }
+[data-theme="fornax"] .hcard:nth-child(2) { transform: rotate(-1.3deg); }
+[data-theme="fornax"] .hcard:nth-child(3) { transform: rotate(1.3deg); }
+[data-theme="fornax"] .hcard:nth-child(4) { transform: rotate(4deg) translateY(4px); }
+[data-theme="fornax"] .hcard.sel { transform: translateY(-14px) !important; box-shadow: 0 0 0 2px #F3D36B, 0 0 18px rgba(243,211,107,.85); z-index: 2; }
+[data-theme="fornax"] .hcard.dead { opacity: 1; filter: brightness(.6) saturate(.6); }
+[data-theme="fornax"] .hcard.dragging { opacity: .25; }
+
+/* swap box + Discard All, right side */
+[data-theme="fornax"] .actions { position: absolute; right: 16px; top: 262px; width: 150px; gap: 10px; }
+[data-theme="fornax"] #btnSwap { height: 50px; border-radius: 4px; background: linear-gradient(180deg, #5b0d18, #3a0710); border: 2px solid #d9b9bd; box-shadow: inset 0 0 0 1px #2a0409, 0 0 10px rgba(0,0,0,.6); color: #fff; font-family: "Jost", sans-serif; font-weight: 600; font-size: 11.5px; line-height: 1.25; letter-spacing: 0; padding: 0 8px; white-space: normal; }
+[data-theme="fornax"] #btnSwap:disabled { background: linear-gradient(180deg, #2a2a33, #1b1b22); border-color: #6a6a78; color: #9a9aa8; opacity: 1; }
+[data-theme="fornax"] #btnSwap.drop { box-shadow: 0 0 0 2px #F3D36B, 0 0 18px rgba(243,211,107,.8); }
+[data-theme="fornax"] #btnDiscard { height: 30px; border: 0; border-radius: 0; background: none; position: relative; isolation: isolate; color: #8b97a8; font-family: "Jost", sans-serif; font-size: 12.5px; font-weight: 500; opacity: 1; }
+[data-theme="fornax"] #btnDiscard::before { content: ""; position: absolute; inset: 0 8px; clip-path: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%); background: #6c7686; z-index: -1; }
+[data-theme="fornax"] #btnDiscard::after { content: ""; position: absolute; inset: 1.5px 9.5px; clip-path: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%); background: #0c1522; z-index: -1; }
+[data-theme="fornax"] #btnDiscard:not(:disabled) { color: #fff; }
+[data-theme="fornax"] #btnDiscard:not(:disabled)::before { background: #7FE8D8; box-shadow: 0 0 10px #7FE8D8; }
+
+/* hint bar, bottom centre */
+[data-theme="fornax"] #hint { display: block; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); min-width: 260px; max-width: 420px; padding: 5px 16px; border-radius: 8px 8px 4px 4px; background: rgba(28,34,44,.92); border: 1px solid rgba(255,255,255,.12); color: #fff; font-weight: 600; font-size: 12.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dragghost { position: absolute; pointer-events: none; z-index: 40; width: 66px; height: 92px; border-radius: 4px; box-shadow: 0 10px 24px rgba(0,0,0,.6); transform: rotate(-4deg); }
+.dragghost svg { width: 100%; height: 100%; display: block; }
+[data-theme="fornax"] #ovOver .dialog { background: rgba(6,12,22,.92); border-color: rgba(255,255,255,.15); }
+[data-theme="fornax"] #ovTitle { font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 34px; color: #FFF6DA; letter-spacing: .06em; text-shadow: 0 0 14px rgba(255,214,120,.65); }
+[data-theme="fornax"] #ovNote { color: #DDE8F5; }
